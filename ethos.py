@@ -58,3 +58,41 @@ class Ethos:
             return self.get_change_notifications(retry=False)
         else:
             raise Exception('Error calling Ethos Integration consume endpoint',response.status_code,response.text)
+
+    def get_ten_notifications(self,retry=True):
+        if not self.jwt:
+            self.get_jwt()
+
+        headers = {
+            'Authorization': "Bearer " + self.jwt,
+            'Accept': 'application/vnd.hedtech.change-notifications.v2+json'}
+        response = requests.request("GET", self.ethos_integration_url + "/consume?limit=10", headers=headers)
+
+        if response.status_code == 200:
+            return response.json()
+        elif response.status_code == 401 and retry:
+            print('JWT has expired')
+            self.get_jwt()
+            return self.get_ten_notifications(retry=False)
+        else:
+            raise Exception('Error calling Ethos Integration consume endpoint',response.status_code,response.text)
+
+    def get_count_notifications(self,retry=True):
+        if not self.jwt:
+            self.get_jwt()
+
+        headers = {
+            'Authorization': "Bearer " + self.jwt,
+            'Accept': 'application/vnd.hedtech.change-notifications.v2+json'}
+        response = requests.request("HEAD", self.ethos_integration_url + "/consume", headers=headers)
+
+        if response.status_code == 200:
+            response_headers = response.headers
+            record_count = int(response_headers.get("x-remaining"))
+            return record_count
+        elif response.status_code == 401 and retry:
+            print('JWT has expired')
+            self.get_jwt()
+            return self.get_count_notifications(retry=False)
+        else:
+            raise Exception('Error calling Ethos Integration consume endpoint',response.status_code,response.text)
